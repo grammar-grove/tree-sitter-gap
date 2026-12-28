@@ -43,12 +43,11 @@ const LITERAL_REGEXP = {
   LINE_CONTINUATION: /\\\r?\n/,
   // Help topic or book must exclude the help operators and selectors, which
   // leads to the following rather complicated regex
-  HELP_TOPIC_OR_BOOK:
-    /[^-+&<>0-9:][^\r\n:]*|([-+&]|<<|>>)[^\r\n:]+|[0-9][0-9]*[^0-9\r\n:][^\r\n:]/,
+  HELP_TOPIC_OR_BOOK: /[^-+&<>0-9:][^\r\n:]*|([-+&]|<<|>>)[^\r\n:]+|[0-9][0-9]*[^0-9\r\n:][^\r\n:]/,
 };
 
 module.exports = grammar({
-  name: 'gap',
+  name: "gap",
 
   externals: ($) => [
     $.string_start,
@@ -87,22 +86,15 @@ module.exports = grammar({
 
   rules: {
     source_file: ($) =>
-      repeat(
-        choice(
-          seq($._expression, ';'),
-          $._statement,
-          seq($.quit_statement, ';'),
-          $.help_statement,
-        ),
-      ),
+      repeat(choice(seq($._expression, ";"), $._statement, seq($.quit_statement, ";"), $.help_statement)),
 
     // Statements
     _block: ($) => repeat1($._statement),
 
     _statement: ($) =>
       choice(
-        seq($._statement_inner, ';'),
-        ';', // empty statement
+        seq($._statement_inner, ";"),
+        ";", // empty statement
       ),
 
     _statement_inner: ($) =>
@@ -127,76 +119,55 @@ module.exports = grammar({
 
     quit_statement: (_) => /quit|QUIT/,
 
-    assignment_statement: ($) =>
-      seq(field('left', $._expression), ':=', field('right', $._expression)),
+    assignment_statement: ($) => seq(field("left", $._expression), ":=", field("right", $._expression)),
 
     if_statement: ($) =>
       seq(
-        'if',
-        field('condition', $._expression),
-        'then',
-        optional(field('body', $._block)),
+        "if",
+        field("condition", $._expression),
+        "then",
+        optional(field("body", $._block)),
         repeat($.elif_clause),
         optional($.else_clause),
-        'fi',
+        "fi",
       ),
 
-    elif_clause: ($) =>
-      seq(
-        'elif',
-        field('condition', $._expression),
-        'then',
-        optional(field('body', $._block)),
-      ),
+    elif_clause: ($) => seq("elif", field("condition", $._expression), "then", optional(field("body", $._block))),
 
-    else_clause: ($) => seq('else', optional(field('body', $._block))),
+    else_clause: ($) => seq("else", optional(field("body", $._block))),
 
     while_statement: ($) =>
-      seq(
-        'while',
-        field('condition', $._expression),
-        'do',
-        optional(field('body', $._block)),
-        'od',
-      ),
+      seq("while", field("condition", $._expression), "do", optional(field("body", $._block)), "od"),
 
     repeat_statement: ($) =>
-      seq(
-        'repeat',
-        optional(field('body', $._block)),
-        'until',
-        field('condition', $._expression),
-      ),
+      seq("repeat", optional(field("body", $._block)), "until", field("condition", $._expression)),
 
     for_statement: ($) =>
       seq(
-        'for',
-        field('identifier', $.identifier),
-        'in',
-        field('values', $._expression),
-        'do',
-        optional(field('body', $._block)),
-        'od',
+        "for",
+        field("identifier", $.identifier),
+        "in",
+        field("values", $._expression),
+        "do",
+        optional(field("body", $._block)),
+        "od",
       ),
 
     // GAP source file location: src/read.c ReadAtomic
     atomic_statement: ($) =>
       seq(
-        'atomic',
-        field(
-          'qualified_expressions',
-          commaSep1(choice($.qualified_expression, $._expression)),
-        ),
-        'do',
-        optional(field('body', $._block)),
-        'od',
+        "atomic",
+        field("qualified_expressions", commaSep1(choice($.qualified_expression, $._expression))),
+        "do",
+        optional(field("body", $._block)),
+        "od",
       ),
 
-    break_statement: (_) => 'break',
+    break_statement: (_) => "break",
 
-    continue_statement: (_) => 'continue',
+    continue_statement: (_) => "continue",
 
-    return_statement: ($) => seq('return', optional($._expression)),
+    return_statement: ($) => seq("return", optional($._expression)),
 
     // Expressions
 
@@ -225,8 +196,7 @@ module.exports = grammar({
       ),
 
     // GAP source file location: src/read.c ReadQualifiedExpr
-    qualified_expression: ($) =>
-      seq(field('qualifier', $.qualifier), field('expression', $._expression)),
+    qualified_expression: ($) => seq(field("qualifier", $.qualifier), field("expression", $._expression)),
 
     // Variables
 
@@ -250,39 +220,20 @@ module.exports = grammar({
       prec.left(
         PREC.CALL,
         seq(
-          field('variable', $._expression),
-          '[',
-          field(
-            'selector',
-            seq($._expression, optional(seq(',', $._expression))),
-          ),
-          ']',
+          field("variable", $._expression),
+          "[",
+          field("selector", seq($._expression, optional(seq(",", $._expression)))),
+          "]",
         ),
       ),
 
     // GAP source file location: src/read.c ReadSelector
     sublist_selector: ($) =>
-      prec.left(
-        PREC.CALL,
-        seq(
-          field('variable', $._expression),
-          '{',
-          field('selector', $._expression),
-          '}',
-        ),
-      ),
+      prec.left(PREC.CALL, seq(field("variable", $._expression), "{", field("selector", $._expression), "}")),
 
     // GAP source file location: src/read.c ReadSelector
     positional_selector: ($) =>
-      prec.left(
-        PREC.CALL,
-        seq(
-          field('variable', $._expression),
-          '![',
-          field('selector', $._expression),
-          ']',
-        ),
-      ),
+      prec.left(PREC.CALL, seq(field("variable", $._expression), "![", field("selector", $._expression), "]")),
 
     // GAP source file location: src/read.c ReadSelector
     record_selector: ($) =>
@@ -290,26 +241,15 @@ module.exports = grammar({
         PREC.CALL,
         seq(
           field(
-            'variable',
+            "variable",
             // NOTE: (reiniscirpons) We dont use `$._expression` here since it
             // causes a myriad of issues with float parsing. The key problem is
             // that we cannot have a dot following an integer, since that just
             // describes a float!
-            choice(
-              $._variable,
-              $.bool,
-              $.tilde,
-              $.char,
-              $.string,
-              $.record_expression,
-              $.parenthesized_expression,
-            ),
+            choice($._variable, $.bool, $.tilde, $.char, $.string, $.record_expression, $.parenthesized_expression),
           ),
-          '.',
-          field(
-            'selector',
-            choice($.identifier, $.integer, $.parenthesized_expression),
-          ),
+          ".",
+          field("selector", choice($.identifier, $.integer, $.parenthesized_expression)),
         ),
       ),
 
@@ -318,164 +258,108 @@ module.exports = grammar({
       prec.left(
         PREC.CALL,
         seq(
-          field('variable', $._expression),
-          '!.',
-          field(
-            'selector',
-            choice($.identifier, $.integer, $.parenthesized_expression),
-          ),
+          field("variable", $._expression),
+          "!.",
+          field("selector", choice($.identifier, $.integer, $.parenthesized_expression)),
         ),
       ),
 
     binary_expression: ($) =>
       choice(
         ...[
-          [prec.left, 'or', PREC.OR],
-          [prec.left, 'and', PREC.AND],
-          [prec.left, '=', PREC.COMPARE],
-          [prec.left, '<>', PREC.COMPARE],
-          [prec.left, '<', PREC.COMPARE],
-          [prec.left, '>', PREC.COMPARE],
-          [prec.left, '<=', PREC.COMPARE],
-          [prec.left, '>=', PREC.COMPARE],
-          [prec.left, 'in', PREC.COMPARE],
-          [prec.left, '+', PREC.PLUS],
-          [prec.left, '-', PREC.PLUS],
-          [prec.left, '*', PREC.MULTI],
-          [prec.left, '/', PREC.MULTI],
-          [prec.left, 'mod', PREC.MULTI],
-          [prec.right, '^', PREC.POWER], // TODO: (fingolfin) actually, ^ is *NOT* associative in GAP at all,
+          [prec.left, "or", PREC.OR],
+          [prec.left, "and", PREC.AND],
+          [prec.left, "=", PREC.COMPARE],
+          [prec.left, "<>", PREC.COMPARE],
+          [prec.left, "<", PREC.COMPARE],
+          [prec.left, ">", PREC.COMPARE],
+          [prec.left, "<=", PREC.COMPARE],
+          [prec.left, ">=", PREC.COMPARE],
+          [prec.left, "in", PREC.COMPARE],
+          [prec.left, "+", PREC.PLUS],
+          [prec.left, "-", PREC.PLUS],
+          [prec.left, "*", PREC.MULTI],
+          [prec.left, "/", PREC.MULTI],
+          [prec.left, "mod", PREC.MULTI],
+          [prec.right, "^", PREC.POWER], // TODO: (fingolfin) actually, ^ is *NOT* associative in GAP at all,
           //  so an expression like `2^2^2` is a syntax error. Not sure how / whether to express that
         ].map(([fn, operator, precedence]) =>
-          fn(
-            precedence,
-            seq(
-              field('left', $._expression),
-              field('operator', operator),
-              field('right', $._expression),
-            ),
-          ),
+          fn(precedence, seq(field("left", $._expression), field("operator", operator), field("right", $._expression))),
         ),
       ),
 
     unary_expression: ($) =>
       choice(
-        prec.left(
-          PREC.UNARY,
-          seq(
-            field('operator', choice('+', '-')),
-            field('expression', $._expression),
-          ),
-        ),
-        prec.left(
-          PREC.NOT,
-          seq(field('operator', 'not'), field('expression', $._expression)),
-        ),
+        prec.left(PREC.UNARY, seq(field("operator", choice("+", "-")), field("expression", $._expression))),
+        prec.left(PREC.NOT, seq(field("operator", "not"), field("expression", $._expression))),
       ),
 
     // GAP source file location: src/scanner.c GetNumber
-    integer: (_) =>
-      lineContinuation(
-        LITERAL_REGEXP.INTEGER,
-        LITERAL_REGEXP.LINE_CONTINUATION,
-      ),
+    integer: (_) => lineContinuation(LITERAL_REGEXP.INTEGER, LITERAL_REGEXP.LINE_CONTINUATION),
 
     // GAP source file location: src/scanner.c GetNumber
     float: ($) =>
       choice(
-        lineContinuation(
-          LITERAL_REGEXP.NON_TRAILING_PERIOD_FLOAT,
-          LITERAL_REGEXP.LINE_CONTINUATION,
-        ),
+        lineContinuation(LITERAL_REGEXP.NON_TRAILING_PERIOD_FLOAT, LITERAL_REGEXP.LINE_CONTINUATION),
         $._trailing_period_float,
-        lineContinuation(
-          LITERAL_REGEXP.EXPONENT_OR_CONVERSION_FLOAT_LEADING_DIGIT,
-          LITERAL_REGEXP.LINE_CONTINUATION,
-        ),
-        lineContinuation(
-          LITERAL_REGEXP.EXPONENT_OR_CONVERSION_FLOAT_LEADING_DOT,
-          LITERAL_REGEXP.LINE_CONTINUATION,
-        ),
+        lineContinuation(LITERAL_REGEXP.EXPONENT_OR_CONVERSION_FLOAT_LEADING_DIGIT, LITERAL_REGEXP.LINE_CONTINUATION),
+        lineContinuation(LITERAL_REGEXP.EXPONENT_OR_CONVERSION_FLOAT_LEADING_DOT, LITERAL_REGEXP.LINE_CONTINUATION),
       ),
 
     // GAP source file location: src/bool.c
-    bool: (_) => choice('true', 'false', 'fail'),
+    bool: (_) => choice("true", "false", "fail"),
 
-    char: ($) =>
-      seq(
-        '\'',
-        choice(token.immediate(prec(1, /[^\\\r\n]/)), $.escape_sequence),
-        '\'',
-      ),
+    char: ($) => seq("'", choice(token.immediate(prec(1, /[^\\\r\n]/)), $.escape_sequence), "'"),
 
     string: ($) => seq($.string_start, repeat($.string_content), $.string_end),
 
-    string_content: ($) =>
-      prec.right(repeat1(choice($.escape_sequence, $._string_content))),
+    string_content: ($) => prec.right(repeat1(choice($.escape_sequence, $._string_content))),
 
     // GAP source file location: src/scanner.c GetEscapedChar
-    escape_sequence: (_) =>
-      lineContinuation(
-        LITERAL_REGEXP.ESCAPE_SEQUENCE,
-        LITERAL_REGEXP.LINE_CONTINUATION,
-      ),
+    escape_sequence: (_) => lineContinuation(LITERAL_REGEXP.ESCAPE_SEQUENCE, LITERAL_REGEXP.LINE_CONTINUATION),
 
     // TODO: (fingolfin) restrict where tilde can be used, i.e., only "inside" a list or
     // record expression (but at arbitrary depth)
-    tilde: (_) => '~',
+    tilde: (_) => "~",
 
     function: ($) =>
       seq(
-        'function',
-        field('parameters', $.parameters),
-        optional(seq(field('locals', $.locals), ';')),
-        optional(field('body', $._block)),
-        'end',
+        "function",
+        field("parameters", $.parameters),
+        optional(seq(field("locals", $.locals), ";")),
+        optional(field("body", $._block)),
+        "end",
       ),
 
     atomic_function: ($) =>
       seq(
-        'atomic',
-        'function',
-        field('parameters', $.qualified_parameters),
-        optional(seq(field('locals', $.locals), ';')),
-        optional(field('body', $._block)),
-        'end',
+        "atomic",
+        "function",
+        field("parameters", $.qualified_parameters),
+        optional(seq(field("locals", $.locals), ";")),
+        optional(field("body", $._block)),
+        "end",
       ),
 
     lambda: ($) =>
-      prec.right(
-        PREC.LAMBDA,
-        seq(
-          field('parameters', $.lambda_parameters),
-          '->',
-          field('body', $._expression),
-        ),
-      ),
+      prec.right(PREC.LAMBDA, seq(field("parameters", $.lambda_parameters), "->", field("body", $._expression))),
 
-    parameters: ($) => makeParameters('(', ')', $.identifier, $.ellipsis),
+    parameters: ($) => makeParameters("(", ")", $.identifier, $.ellipsis),
 
-    qualified_parameters: ($) =>
-      makeParameters(
-        '(',
-        ')',
-        choice($.qualified_identifier, $.identifier),
-        $.ellipsis,
-      ),
+    qualified_parameters: ($) => makeParameters("(", ")", choice($.qualified_identifier, $.identifier), $.ellipsis),
 
-    lambda_parameters: ($) =>
-      choice($.identifier, makeParameters('{', '}', $.identifier, $.ellipsis)),
+    lambda_parameters: ($) => choice($.identifier, makeParameters("{", "}", $.identifier, $.ellipsis)),
 
-    ellipsis: (_) => '...',
+    ellipsis: (_) => "...",
 
-    locals: ($) => seq('local', commaSep1($.identifier)),
+    locals: ($) => seq("local", commaSep1($.identifier)),
 
     call: ($) =>
       prec(
         PREC.CALL,
         seq(
           field(
-            'function',
+            "function",
             choice(
               $._variable,
               $.parenthesized_expression,
@@ -485,25 +369,22 @@ module.exports = grammar({
               // $.atomic_function
             ),
           ),
-          field('arguments', $.argument_list),
+          field("arguments", $.argument_list),
         ),
       ),
 
     argument_list: ($) =>
       seq(
-        '(',
-        commaSep(field('argument', $._expression)),
-        optional(
-          seq(':', commaSep(field('call_option', $.function_call_option))),
-        ),
-        ')',
+        "(",
+        commaSep(field("argument", $._expression)),
+        optional(seq(":", commaSep(field("call_option", $.function_call_option)))),
+        ")",
       ),
 
     // GAP source file location: src/read.c ReadFuncCallOption
     // TODO: (reiniscirpons) Maybe remove function_call_option node to decrease
     // height and use the field selector in queries instead?
-    function_call_option: ($) =>
-      choice($.identifier, $.parenthesized_expression, $.record_entry),
+    function_call_option: ($) => choice($.identifier, $.parenthesized_expression, $.record_entry),
 
     // TODO: (fingolfin) add special rules for calls to Declare{GlobalFunction,Operation,...},
     // BindGlobal, BIND_GLOBAL, Install{Method,GlobalFunction,} ? They are not part of the language per se, but they
@@ -512,7 +393,7 @@ module.exports = grammar({
     // We can maybe distinguish them in ./queries/highlights.scm as builtin functions. When parsing they should be
     // treated the same as any other function call I think.
 
-    list_expression: ($) => seq('[', commaSep(optional($._expression)), ']'),
+    list_expression: ($) => seq("[", commaSep(optional($._expression)), "]"),
 
     range_expression: ($) => {
       const valid_index_expressions = choice(
@@ -528,61 +409,47 @@ module.exports = grammar({
       );
 
       return seq(
-        '[',
-        field('first', valid_index_expressions),
-        optional(seq(',', field('second', valid_index_expressions))),
-        '..',
-        field('last', valid_index_expressions),
-        ']',
+        "[",
+        field("first", valid_index_expressions),
+        optional(seq(",", field("second", valid_index_expressions))),
+        "..",
+        field("last", valid_index_expressions),
+        "]",
       );
     },
 
     // GAP source file location: src/read.c ReadRec
-    record_expression: ($) =>
-      seq('rec', '(', commaSep($.record_entry), optional(','), ')'),
+    record_expression: ($) => seq("rec", "(", commaSep($.record_entry), optional(","), ")"),
 
     record_entry: ($) =>
       seq(
-        field(
-          'left',
-          choice($.identifier, $.integer, $.parenthesized_expression),
-        ),
-        ':=',
-        field('right', $._expression),
+        field("left", choice($.identifier, $.integer, $.parenthesized_expression)),
+        ":=",
+        field("right", $._expression),
       ),
 
-    permutation_expression: ($) =>
-      choice(
-        seq('(', ')'),
-        prec.right(repeat1($.permutation_cycle_expression)),
-      ),
+    permutation_expression: ($) => choice(seq("(", ")"), prec.right(repeat1($.permutation_cycle_expression))),
 
     // Does not include trivial cycle because GAP doesn't allow it in a permutation expression,
     // i.e. (1,2)() and ()(1,2) throw a syntax error.
-    permutation_cycle_expression: ($) =>
-      seq('(', seq($._expression, ',', commaSep1($._expression)), ')'),
+    permutation_cycle_expression: ($) => seq("(", seq($._expression, ",", commaSep1($._expression)), ")"),
 
-    parenthesized_expression: ($) => seq('(', $._expression, ')'),
+    parenthesized_expression: ($) => seq("(", $._expression, ")"),
 
     // TODO: (reiniscirpons): Match the `@` character separately for
     // identifiers to allow for namespace determination.
     // See Chapter 4.10 of the GAP reference manual
     // https://docs.gap-system.org/doc/ref/chap4.html#X7DF8774F7D542298
     // for more details.
-    identifier: (_) =>
-      lineContinuation(
-        LITERAL_REGEXP.IDENTIFIER,
-        LITERAL_REGEXP.LINE_CONTINUATION,
-      ),
+    identifier: (_) => lineContinuation(LITERAL_REGEXP.IDENTIFIER, LITERAL_REGEXP.LINE_CONTINUATION),
 
-    qualified_identifier: ($) =>
-      seq(field('qualifier', $.qualifier), field('identifier', $.identifier)),
+    qualified_identifier: ($) => seq(field("qualifier", $.qualifier), field("identifier", $.identifier)),
 
-    qualifier: (_) => choice('readonly', 'readwrite'),
+    qualifier: (_) => choice("readonly", "readwrite"),
 
-    pragma: (_) => token(seq('#%', /.*/)),
+    pragma: (_) => token(seq("#%", /.*/)),
 
-    comment: (_) => token(seq('#', /.*/)),
+    comment: (_) => token(seq("#", /.*/)),
 
     // GAP source file location: src/io.c GetNextChar
     _line_continuation: (_) => LITERAL_REGEXP.LINE_CONTINUATION,
@@ -592,25 +459,23 @@ module.exports = grammar({
     // GAP source file location: lib/helpbase.gi HELP
     help_statement: ($) =>
       choice(
-        seq('?', /;*\r?\n/),
+        seq("?", /;*\r?\n/),
         seq(
-          '?',
+          "?",
           optional(
             choice(
               alias(LITERAL_REGEXP.HELP_TOPIC_OR_BOOK, $.help_topic),
               seq(
                 alias(LITERAL_REGEXP.HELP_TOPIC_OR_BOOK, $.help_book),
-                ':',
-                optional('?'),
-                optional(
-                  alias(/[^?\r\n;]|[^?\r\n][^\r\n]*[^\r\n;]/, $.help_topic),
-                ),
+                ":",
+                optional("?"),
+                optional(alias(/[^?\r\n;]|[^?\r\n][^\r\n]*[^\r\n;]/, $.help_topic)),
               ),
               alias(/[-+&<>]|<<|>>/, $.help_operator),
               alias(/[0-9]+/, $.help_selector),
             ),
           ),
-          repeat(';'),
+          repeat(";"),
           /\r?\n/,
         ),
       ),
@@ -636,7 +501,7 @@ function commaSep(rule) {
  * @returns {SeqRule}
  */
 function commaSep1(rule) {
-  return seq(rule, repeat(seq(',', rule)));
+  return seq(rule, repeat(seq(",", rule)));
 }
 
 /**
@@ -653,13 +518,13 @@ function makeParameters(leftSep, rightSep, parameterRule, ellipsisRule) {
     leftSep,
     optional(
       choice(
-        field('parameter', commaSep1(parameterRule)),
+        field("parameter", commaSep1(parameterRule)),
         seq(
-          field('parameter', commaSep1(parameterRule)),
-          ',',
-          field('splat_parameter', seq(parameterRule, ellipsisRule)),
+          field("parameter", commaSep1(parameterRule)),
+          ",",
+          field("splat_parameter", seq(parameterRule, ellipsisRule)),
         ),
-        field('splat_parameter', seq(parameterRule, ellipsisRule)),
+        field("splat_parameter", seq(parameterRule, ellipsisRule)),
       ),
     ),
     rightSep,
@@ -709,10 +574,9 @@ function lineContinuation(base_regex, line_continuation_regex) {
   // <CharacterClass> ::= '[', <StuffThatMayContainEscapedRightSquareBracket>, ']'
   //                    | '\\', <AnyLetterToAGoodApproximation>,
   //                    | <AnyNonQuantifierLetterToAGoodApproximation>
-  const line_continuation_regex_string =
-    '(' + line_continuation_regex.source + ')*';
-  const special_symbols = new Set(['*', '+', '?', '|', '(', ')']);
-  let result_regex_string = '';
+  const line_continuation_regex_string = "(" + line_continuation_regex.source + ")*";
+  const special_symbols = new Set(["*", "+", "?", "|", "(", ")"]);
+  let result_regex_string = "";
   let escaped = false;
   let square_bracket = false;
   let curly_brace = false;
@@ -722,23 +586,17 @@ function lineContinuation(base_regex, line_continuation_regex) {
     // TODO: (reiniscirpons) Refactor more
 
     // BEFORE
-    if (
-      !curly_brace &&
-      !square_bracket &&
-      !escaped
-    ) {
-      if (c == '\\' || c == '[' || (c != '{' && !special_symbols.has(c))) {
-        result_regex_string = result_regex_string.concat('(');
+    if (!curly_brace && !square_bracket && !escaped) {
+      if (c == "\\" || c == "[" || (c != "{" && !special_symbols.has(c))) {
+        result_regex_string = result_regex_string.concat("(");
         if (!start) {
-          result_regex_string = result_regex_string.concat(
-            line_continuation_regex_string,
-          );
+          result_regex_string = result_regex_string.concat(line_continuation_regex_string);
         }
-      } else if (c == '(') {
+      } else if (c == "(") {
         level += 1;
-      } else if (c == '|' && level == 0) {
+      } else if (c == "|" && level == 0) {
         start = true;
-      } else if (c == ')') {
+      } else if (c == ")") {
         level -= 1;
       }
     }
@@ -747,32 +605,26 @@ function lineContinuation(base_regex, line_continuation_regex) {
 
     // AFTER
     if (
-      (!curly_brace && !escaped && square_bracket && c == ']') ||
+      (!curly_brace && !escaped && square_bracket && c == "]") ||
       (!square_bracket && escaped) ||
-      (!curly_brace &&
-        !square_bracket &&
-        !escaped &&
-        c != '\\' &&
-        c != '[' &&
-        c != '{' &&
-        !special_symbols.has(c))
+      (!curly_brace && !square_bracket && !escaped && c != "\\" && c != "[" && c != "{" && !special_symbols.has(c))
     ) {
-      result_regex_string = result_regex_string.concat(')');
+      result_regex_string = result_regex_string.concat(")");
       start = false;
     }
 
     // FLAGS
-    if (curly_brace && c == '}') {
+    if (curly_brace && c == "}") {
       curly_brace = false;
     } else if (!curly_brace && escaped) {
       escaped = false;
-    } else if (!curly_brace && !escaped && square_bracket && c == ']') {
+    } else if (!curly_brace && !escaped && square_bracket && c == "]") {
       square_bracket = false;
-    } else if (!curly_brace && !escaped && c == '\\') {
+    } else if (!curly_brace && !escaped && c == "\\") {
       escaped = true;
-    } else if (!curly_brace && !square_bracket && !escaped && c == '[') {
+    } else if (!curly_brace && !square_bracket && !escaped && c == "[") {
       square_bracket = true;
-    } else if (!curly_brace && !square_bracket && !escaped && c == '{') {
+    } else if (!curly_brace && !square_bracket && !escaped && c == "{") {
       curly_brace = true;
     }
   }
